@@ -1,43 +1,131 @@
-# TimeOrbit
+<div align="center">
+  <h1>TimeOrbit</h1>
+  <p>A modern, responsive real-time clock and time dashboard with location-based weather.</p>
+  <p><a href="https://time-orbit.vercel.app/">Live Website</a> · <a href="https://github.com/rahulde2007/TimeOrbit">GitHub Repository</a></p>
+</div>
 
-TimeOrbit is a Vanilla HTML, CSS, and JavaScript clock with a small Express API. The frontend lives in `frontend/` and the API source is in `src/`.
+TimeOrbit combines an animated analog clock with circular weekday and month indicators, plus current local weather and a seven-day forecast. The browser requests server time periodically and uses the visitor's location for weather information.
 
-## Requirements
+## Features
 
-- Node.js 20 or newer
+- **Live analog clock** with hour, minute, and second hands, synchronized periodically with the backend.
+- **Weekday ring** highlights the current day of the week.
+- **Month ring** highlights the current month.
+- **Live weather information** based on the browser's current location.
+- **Seven-day weather forecast** displayed as a temperature chart.
+- **Responsive design** with layouts adapted for smaller screens.
+- **Backend API integration** for time synchronization and weather data.
 
-## Configuration
+## Tech Stack
 
-The backend uses `PORT`, `HOST`, and `CORS_ORIGINS`. Defaults are port `3000`, host `127.0.0.1`, and the localhost frontend origins on port `5500`. To override them locally, copy `.env.example` to `.env` and edit the values. The `.env` file is ignored by Git.
+- HTML5, CSS3, and browser JavaScript
+- Node.js and Express.js
+- Vercel static hosting and serverless functions
 
-Serve `frontend/index.html` over HTTP (for example, with VS Code Live Server rooted at `frontend/` on port 5500). Add its exact origin to `CORS_ORIGINS` if it differs from the defaults. Local development uses the API at `http://127.0.0.1:3000`; deployed frontend code uses same-origin `/api/...` URLs.
+The backend dependencies in `package.json` are `express`, `cors`, `helmet`, and `dotenv`.
 
-Vercel uses `vercel.json` with the Other framework preset and `frontend/` as its static output directory. The `api/[...path].js` serverless function forwards API requests to the existing Express app. Vercel-provided deployment host variables are allowed by the existing CORS policy; no additional secrets or Vercel environment variables are required.
+## Project Structure
 
-The weather widget requests the browser's current location once per page load (geolocation requires HTTPS or localhost). Coordinates stay in page memory, are sent to the weather API for the forecast, and are sent directly from the browser to BigDataCloud's client-side reverse-geocoding endpoint. The backend keeps successful weather responses in a five-minute in-memory cache keyed by rounded coordinates; no location is persisted. Weather data is provided by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://open-meteo.com/en/licence). BigDataCloud's client-side endpoint is used according to its [fair-use policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api).
-
-## Install and start
-
-In PowerShell:
-
-```powershell
-Set-Location 'D:\PROJECT\TimeOrbit'
-npm install
-npm run dev
+```text
+TimeOrbit/
+├── api/
+│   └── [...path].js             # Vercel serverless API handler
+├── frontend/
+│   ├── index.html               # Dashboard markup
+│   ├── script.js                # Clock, calendar indicators, and weather UI
+│   └── style.css                # Responsive dashboard styles
+├── src/
+│   ├── app.js                   # Express application and API middleware
+│   ├── server.js                # Local HTTP server
+│   ├── controllers/
+│   │   ├── health.controller.js
+│   │   ├── time.controller.js
+│   │   └── weather.controller.js
+│   ├── middleware/
+│   │   ├── error-handler.js
+│   │   └── http-error.js
+│   ├── routes/
+│   │   ├── health.routes.js
+│   │   ├── time.routes.js
+│   │   └── weather.routes.js
+│   └── services/
+│       └── weather.service.js
+├── .env.example                 # Optional local backend settings
+├── .gitignore
+├── package-lock.json
+├── package.json
+├── vercel.json
+└── README.md
 ```
 
-Use `npm start` for a non-watch start.
+## Local Setup
+
+Requirements: Node.js 20 or newer, npm, and Visual Studio Code with the Live Server extension.
+
+In PowerShell, clone the repository and install the backend dependencies:
+
+```powershell
+git clone https://github.com/rahulde2007/TimeOrbit.git
+cd TimeOrbit
+npm install
+```
+
+Start the backend from the project root:
+
+```powershell
+npm start
+```
+
+The Express API listens at **http://127.0.0.1:3000** by default. Keep it running in its own terminal.
+
+To serve the frontend separately, open the `frontend/` directory in VS Code, then open `index.html` with Live Server. With its default port, the dashboard is available at **http://127.0.0.1:5500**. Keep the frontend server running in a separate terminal/window. The frontend uses the local Express API when opened on `localhost` or `127.0.0.1`; production uses same-origin `/api/...` requests.
+
+## Environment Variables
+
+No environment variables are required for the default local setup. The optional `.env.example` file documents these backend settings:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `3000` | Port for the Express server. |
+| `HOST` | `127.0.0.1` | Host address for the local server. |
+| `CORS_ORIGINS` | `http://localhost:5500,http://127.0.0.1:5500` | Comma-separated allowed browser origins. |
+
+To override them, copy `.env.example` to `.env` and edit the values. If the frontend uses a different origin, include that exact origin in `CORS_ORIGINS`.
 
 ## API
 
-- `GET /api/health` returns the API health status.
-- `GET /api/time` returns the current UTC ISO timestamp and Unix timestamp in milliseconds.
-- `GET /api/weather?latitude=<lat>&longitude=<lon>` returns current Celsius conditions and seven local-date daily forecasts. Latitude and longitude are range-validated; successful provider responses are cached in memory for five minutes.
+All endpoints use **GET** and are available locally under `http://127.0.0.1:3000`.
 
-Test the endpoints while the backend is running:
+| Endpoint | Purpose and response |
+| --- | --- |
+| `/api/health` | Health status: `{ "status": "ok", "service": "timeorbit-backend" }`. |
+| `/api/time` | Current server time as an ISO timestamp (`iso`) and Unix timestamp in milliseconds (`utcTimestamp`). |
+| `/api/weather?latitude=<lat>&longitude=<lon>` | Current conditions and a seven-day daily forecast. Latitude must be from -90 to 90 and longitude from -180 to 180. |
+
+The weather response contains a `timezone`, current conditions (`time`, `temperatureC`, and `weatherCode`), and a `daily` array with seven dates and their weather codes and minimum/maximum Celsius temperatures. Weather data is provided by Open-Meteo.
+
+Example PowerShell requests:
 
 ```powershell
 Invoke-RestMethod -Uri 'http://127.0.0.1:3000/api/health' -Method Get
 Invoke-RestMethod -Uri 'http://127.0.0.1:3000/api/time' -Method Get
 Invoke-RestMethod -Uri 'http://127.0.0.1:3000/api/weather?latitude=40.7128&longitude=-74.0060' -Method Get
 ```
+
+## Deployment
+
+TimeOrbit is deployed on Vercel at [time-orbit.vercel.app](https://time-orbit.vercel.app/). The root `vercel.json` sets `frontend/` as the static output directory, so its `index.html`, stylesheet, and script are served from the site root. The root `api/[...path].js` handler forwards `/api/*` requests to the existing Express application in `src/app.js`. In production, the frontend calls the API using same-origin `/api/...` paths.
+
+## Design and Credits
+
+The dashboard uses a circular analog-clock and calendar-indicator design, styled with CSS and the Roboto Mono font from Google Fonts. Font Awesome supplies the weather icon. Weather forecasts come from [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://open-meteo.com/en/licence); location names use BigDataCloud's [client-side reverse-geocoding service](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api).
+
+<div align="center">
+
+<h2 align="center">Author</h2>
+
+<p align="center"><strong>RAHUL DE</strong></p>
+
+<p align="center"><strong>Created with ❤️ by RAHUL DE</strong></p>
+
+</div>
