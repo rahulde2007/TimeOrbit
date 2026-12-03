@@ -4,17 +4,17 @@
   <p><a href="https://time-orbit.vercel.app/">Live Website</a> · <a href="https://github.com/rahulde2007/TimeOrbit">GitHub Repository</a></p>
 </div>
 
-TimeOrbit combines an animated analog clock with circular weekday and month indicators, plus current local weather and a seven-day forecast. The browser requests server time periodically and uses the visitor's location for weather information.
+TimeOrbit combines an animated analog clock with circular weekday and month indicators, plus current local weather and a seven-day forecast. The clock reads the browser's local system time, and weather uses the visitor's location.
 
 ## Features
 
-- **Live analog clock** with hour, minute, and second hands, synchronized periodically with the backend.
+- **Live analog clock** with hour, minute, and second hands, continuously rendered from the browser's local system clock.
 - **Weekday ring** highlights the current day of the week.
 - **Month ring** highlights the current month.
 - **Live weather information** based on the browser's current location.
 - **Seven-day weather forecast** displayed as a temperature chart.
 - **Responsive design** with layouts adapted for smaller screens.
-- **Backend API integration** for time synchronization and weather data.
+- **Backend API integration** for weather data.
 
 ## Tech Stack
 

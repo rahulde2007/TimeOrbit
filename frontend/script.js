@@ -15,7 +15,6 @@
   const range = 270;
   const monthColor = '#007AFF';
   const dayNameColor = '#4CD964';
-  let clockOffsetMs = 0;
   let calendarDateKey = '';
   let coordinatesPromise = null;
   let locationNamePromise = null;
@@ -130,7 +129,7 @@
   }
 
   function updateClock() {
-    const date = new Date(Date.now() + clockOffsetMs);
+    const date = new Date();
     const seconds = date.getSeconds() + date.getMilliseconds() / 1000;
     const minutes = date.getMinutes() + seconds / 60;
     const hours = (date.getHours() % 12) + minutes / 60;
@@ -155,6 +154,7 @@
       );
     });
     updateCalendar(date);
+    window.requestAnimationFrame(updateClock);
   }
 
   async function fetchWithTimeout(url, timeoutMs = 5000) {
@@ -366,30 +366,6 @@
     return weatherUpdatePromise;
   }
 
-  async function syncServerTime() {
-    const requestStartedAt = Date.now();
-
-    try {
-      const response = await fetchWithTimeout(`${apiBase}/api/time`);
-      if (!response.ok) {
-        throw new Error('Time service request failed.');
-      }
-
-      const payload = await response.json();
-      const requestFinishedAt = Date.now();
-      if (!Number.isFinite(payload.utcTimestamp)) {
-        throw new Error('Time service response was invalid.');
-      }
-
-      clockOffsetMs = payload.utcTimestamp
-        - ((requestStartedAt + requestFinishedAt) / 2);
-    } catch {
-      clockOffsetMs = 0;
-    }
-
-    updateClock();
-  }
-
   function initialize() {
     [
       '.center-preview',
@@ -434,19 +410,15 @@
       });
     }, 2000);
 
-    window.setInterval(updateClock, 1000);
-    window.setInterval(() => void syncServerTime(), 5 * 60 * 1000);
     window.setInterval(() => void refreshWeather(), 15 * 60 * 1000);
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
-        void syncServerTime();
         if (Date.now() - lastWeatherUpdateAt >= 15 * 60 * 1000) {
           void refreshWeather();
         }
       }
     });
 
-    void syncServerTime();
     void refreshWeather();
   }
 
