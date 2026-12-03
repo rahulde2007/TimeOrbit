@@ -2036,6 +2036,25 @@ h2 {
   line-height: 1;
 }
 
+.day-text .minute-marker {
+  position: absolute;
+  display: block;
+  width: 1px;
+  height: 4px;
+  border-radius: 1px;
+  background-color: rgba(180, 180, 180, 0.55);
+}
+
+.day-text .minute-marker.hour-marker {
+  width: 2px;
+  height: 8px;
+  background-color: #A5A5A5;
+}
+
+.day-text .minute-marker.hour-marker.current-hour-marker {
+  background-color: #FF2D55;
+}
+
 .day-text .clock-number.current-hour {
   color: #FF2D55;
 }

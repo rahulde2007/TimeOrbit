@@ -33,8 +33,30 @@
     element.style.opacity = String(opacity);
   }
 
-  function buildClockNumbers() {
+  function buildClockScale() {
     const radiusPercentage = (200 / 450) * 100;
+    const markerRadiusPercentage = (216 / 450) * 100;
+
+    for (let minute = 0; minute < 60; minute += 1) {
+      const angle = (minute * 6 - 90) * Math.PI / 180;
+      const marker = document.createElement('span');
+      const isHourMarker = minute % 5 === 0;
+
+      marker.className = isHourMarker
+        ? 'minute-marker hour-marker'
+        : 'minute-marker';
+      marker.setAttribute('aria-hidden', 'true');
+      if (isHourMarker) {
+        marker.dataset.hour = String(minute === 0 ? 12 : minute / 5);
+      }
+      marker.style.left =
+        `${50 + markerRadiusPercentage * Math.cos(angle)}%`;
+      marker.style.top =
+        `${50 + markerRadiusPercentage * Math.sin(angle)}%`;
+      marker.style.transform =
+        `translate(-50%, -50%) rotate(${minute * 6}deg)`;
+      elements.dayText.appendChild(marker);
+    }
 
     for (let hour = 1; hour <= 12; hour += 1) {
       const angle = ((hour % 12) * 30 - 90) * Math.PI / 180;
@@ -115,6 +137,12 @@
         number.classList.contains(`clock-number-${currentHour}`),
       );
     });
+    document.querySelectorAll('.hour-marker').forEach((marker) => {
+      marker.classList.toggle(
+        'current-hour-marker',
+        marker.dataset.hour === String(currentHour),
+      );
+    });
     updateCalendar(date);
   }
 
@@ -175,7 +203,7 @@
       '.month-preview',
       '.month-text',
     ].forEach((selector) => wrapCharacters(document.querySelector(selector)));
-    buildClockNumbers();
+    buildClockScale();
     updateClock();
 
     fadeTo(document.querySelector('.day-preview'), 1, 10);
