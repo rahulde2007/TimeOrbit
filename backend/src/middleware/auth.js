@@ -1,4 +1,7 @@
-import { supabaseAuthClient, createUserSupabaseClient } from '../config/supabase.js';
+import {
+  createUserSupabaseClient,
+  getSupabaseAuthClient,
+} from '../config/supabase.js';
 import { asyncHandler } from './async-handler.js';
 import { HttpError } from './http-error.js';
 
@@ -15,7 +18,8 @@ export const requireAuth = asyncHandler(async (request, response, next) => {
   }
 
   const accessToken = match[1];
-  const { data, error } = await supabaseAuthClient.auth.getUser(accessToken);
+  const authClient = await getSupabaseAuthClient();
+  const { data, error } = await authClient.auth.getUser(accessToken);
 
   if (error) {
     const tokenRejected = error.status === 401 || error.status === 403;
@@ -39,6 +43,6 @@ export const requireAuth = asyncHandler(async (request, response, next) => {
   }
 
   request.user = data.user;
-  request.supabase = createUserSupabaseClient(accessToken);
+  request.supabase = await createUserSupabaseClient(accessToken);
   next();
 });

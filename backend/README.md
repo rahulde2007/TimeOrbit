@@ -1,24 +1,24 @@
 # TimeOrbit backend
 
-This is a separate Express API. The existing HTML, CSS, and browser JavaScript remain in the project root and are not changed by the backend.
+This is a separate Express API. The frontend remains in the project root.
 
 ## Requirements
 
 - Node.js 20 or newer
-- A Supabase project
+- A Supabase project for the authenticated alarms, reminders, and preferences APIs
 
 ## Configure environment
 
-From `D:\PROJECT\TimeOrbit\backend`, copy `.env.example` to `.env` and set:
+From `D:\PROJECT\TimeOrbit\backend`, copy `.env.example` to `.env`. Configure:
 
 - `SUPABASE_URL`: the project URL from Supabase project settings
 - `SUPABASE_PUBLISHABLE_KEY`: the project's publishable key (or legacy anon/public key)
 - `CORS_ORIGINS`: comma-separated exact origins serving the frontend
 - `PORT` and `HOST`: API bind address (defaults to `3000` and `127.0.0.1`)
 
-Keep `.env` private. Do not put a Supabase `secret` or `service_role` key in the backend configuration or frontend. The API uses the publishable key together with each verified user's access token; database requests therefore remain subject to that user's RLS policies.
+Supabase values are needed only for authenticated resource APIs. Public health and time endpoints work without them. Keep `.env` private. Do not put a Supabase `secret` or `service_role` key in the backend configuration or frontend. The API uses the publishable key together with each verified user's access token; database requests remain subject to that user's RLS policies.
 
-Serve the static frontend over HTTP (for example, VS Code Live Server on port 5500) and add its exact origin to `CORS_ORIGINS`. Opening the HTML directly using `file://` is not a supported CORS origin.
+Serve the static frontend over HTTP (for example, VS Code Live Server on port 5500) and add its exact origin to `CORS_ORIGINS`. The frontend's `<meta name="timeorbit-api-base">` in `index.html` identifies the API origin used to synchronize the analog clock; update it when hosting the frontend elsewhere. Opening the HTML directly using `file://` is not a supported CORS origin.
 
 ## Install and start
 

@@ -1,179 +1,225 @@
-$(function () {
+(() => {
+  const apiMeta = document.querySelector('meta[name="timeorbit-api-base"]');
+  const apiBase = (apiMeta?.content || window.location.origin).replace(/\/+$/, '');
+  const elements = {
+    dayNameText: document.querySelector('.day-name-text'),
+    monthText: document.querySelector('.month-text'),
+    dayText: document.querySelector('.day-text'),
+  };
+  const range = 270;
+  const monthColor = '#007AFF';
+  const dayNameColor = '#4CD964';
+  let clockOffsetMs = 0;
+  let calendarDateKey = '';
 
-	var date, dayName, month;
-	var range = 270,
-		sectionsDayName = 7,
-		sectionsMonth = 12,
-		charactersDayName = 3,
-		charactersMonth = 3,
-		monthColor = '#007AFF',
-		dayNameColor = '#4CD964';
+  function wrapCharacters(element) {
+    const text = element.textContent;
+    const characters = document.createDocumentFragment();
 
-	if (!$.fn.lettering) {
-		$.fn.lettering = function () {
-			return this.each(function () {
-				var text = this.textContent;
-				var characters = document.createDocumentFragment();
+    for (let index = 0; index < text.length; index += 1) {
+      const character = document.createElement('span');
+      character.className = `char${index + 1}`;
+      character.textContent = text.charAt(index);
+      characters.appendChild(character);
+    }
 
-				for (var i = 0; i < text.length; i++) {
-					var character = document.createElement('span');
-					character.className = 'char' + (i + 1);
-					character.textContent = text.charAt(i);
-					characters.appendChild(character);
-				}
+    element.textContent = '';
+    element.appendChild(characters);
+  }
 
-				this.textContent = '';
-				this.appendChild(characters);
-			});
-		};
-	}
+  function fadeTo(element, opacity, duration) {
+    element.style.transition = `opacity ${duration}ms`;
+    void element.offsetWidth;
+    element.style.opacity = String(opacity);
+  }
 
+  function buildClockNumbers() {
+    const radiusPercentage = (200 / 450) * 100;
 
-	// Rotate the selected ring the correct amount and illuminate the correct characters of the ring text
-	function rotateRing(input, sections, characters, ring, text, color) {
-		var sectionWidth = range / sections;
-		var initialRotation = 135 - (sectionWidth / 2);
-		var rotateAmount = initialRotation - sectionWidth * (input - 1);
-		var start = (characters * (input - 1)) + (input - 1) + 1;
+    for (let hour = 1; hour <= 12; hour += 1) {
+      const angle = ((hour % 12) * 30 - 90) * Math.PI / 180;
+      const number = document.createElement('span');
+      number.className = `clock-number clock-number-${hour}`;
+      number.textContent = String(hour);
+      number.style.left = `${50 + radiusPercentage * Math.cos(angle)}%`;
+      number.style.top = `${50 + radiusPercentage * Math.sin(angle)}%`;
+      elements.dayText.appendChild(number);
+    }
+  }
 
-		$(ring).css({
-			'-webkit-transform': 'rotate(' + rotateAmount + 'deg)',
-			'-moz-transform': 'rotate(' + rotateAmount + 'deg)',
-			'-ms-transform': 'rotate(' + rotateAmount + 'deg)',
-			'transform': 'rotate(' + rotateAmount + 'deg)'
-		});
+  function rotateRing(input, sections, characters, ring, text, color) {
+    const sectionWidth = range / sections;
+    const initialRotation = 135 - (sectionWidth / 2);
+    const rotateAmount = initialRotation - sectionWidth * (input - 1);
+    const start = (characters * (input - 1)) + (input - 1) + 1;
+    const ringElement = document.querySelector(ring);
+    const textElement = document.querySelector(text);
 
-		for (var i = start; i < start + characters; i++) {
-			$(text).children('.char' + i).css({
-				'color': color
-			});
-		}
-	}
+    ringElement.style.transform = `rotate(${rotateAmount}deg)`;
+    textElement.querySelectorAll('span').forEach((character) => {
+      character.style.color = '';
+    });
 
-	function buildClockNumbers() {
-		var container = $('.day-text').empty()[0];
-		var radiusPercentage = (200 / 450) * 100;
+    for (let index = start; index < start + characters; index += 1) {
+      const character = textElement.querySelector(`.char${index}`);
+      if (character) {
+        character.style.color = color;
+      }
+    }
+  }
 
-		for (var hour = 1; hour <= 12; hour++) {
-			var angle = ((hour % 12) * 30 - 90) * Math.PI / 180;
-			var number = document.createElement('span');
-			number.className = 'clock-number clock-number-' + hour;
-			number.textContent = hour;
-			number.style.left = (50 + radiusPercentage * Math.cos(angle)) + '%';
-			number.style.top = (50 + radiusPercentage * Math.sin(angle)) + '%';
-			container.appendChild(number);
-		}
-	}
+  function updateCalendar(date) {
+    const dateKey = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+    if (dateKey === calendarDateKey) {
+      return;
+    }
 
-	// Update the analog hands from the user's local time.
-	function clockRotation() {
-		function updateClock() {
-			var date = new Date();
-			var seconds = date.getSeconds() + date.getMilliseconds() / 1000;
-			var minutes = date.getMinutes() + seconds / 60;
-			var hours = (date.getHours() % 12) + minutes / 60;
-			var secondsRotation = seconds * 6;
-			var minutesRotation = minutes * 6;
-			var hoursRotation = hours * 30;
-			var currentHour = date.getHours() % 12 || 12;
+    calendarDateKey = dateKey;
+    const weekday = date.getDay();
+    const mondayFirstDay = weekday === 0 ? 7 : weekday;
+    rotateRing(
+      mondayFirstDay,
+      7,
+      3,
+      '#r1',
+      '.day-name-text',
+      dayNameColor,
+    );
+    rotateRing(
+      date.getMonth() + 1,
+      12,
+      3,
+      '#r2',
+      '.month-text',
+      monthColor,
+    );
+    loadBars(mondayFirstDay);
+  }
 
-			$("#seconds").css({
-				'-webkit-transform': 'rotate(' + secondsRotation + 'deg)',
-				'-moz-transform': 'rotate(' + secondsRotation + 'deg)',
-				'-ms-transform': 'rotate(' + secondsRotation + 'deg)',
-				'transform': 'rotate(' + secondsRotation + 'deg)'
-			});
-			$("#minutes").css({
-				'-webkit-transform': 'rotate(' + minutesRotation + 'deg)',
-				'-moz-transform': 'rotate(' + minutesRotation + 'deg)',
-				'-ms-transform': 'rotate(' + minutesRotation + 'deg)',
-				'transform': 'rotate(' + minutesRotation + 'deg)'
-			});
-			$("#hours").css({
-				'-webkit-transform': 'rotate(' + hoursRotation + 'deg)',
-				'-moz-transform': 'rotate(' + hoursRotation + 'deg)',
-				'-ms-transform': 'rotate(' + hoursRotation + 'deg)',
-				'transform': 'rotate(' + hoursRotation + 'deg)'
-			});
+  function updateClock() {
+    const date = new Date(Date.now() + clockOffsetMs);
+    const seconds = date.getSeconds() + date.getMilliseconds() / 1000;
+    const minutes = date.getMinutes() + seconds / 60;
+    const hours = (date.getHours() % 12) + minutes / 60;
+    const currentHour = date.getHours() % 12 || 12;
 
-			$('.clock-number').removeClass('current-hour');
-			$('.clock-number-' + currentHour).addClass('current-hour');
-		}
+    document.querySelector('#seconds').style.transform =
+      `rotate(${seconds * 6}deg)`;
+    document.querySelector('#minutes').style.transform =
+      `rotate(${minutes * 6}deg)`;
+    document.querySelector('#hours').style.transform =
+      `rotate(${hours * 30}deg)`;
+    document.querySelectorAll('.clock-number').forEach((number) => {
+      number.classList.toggle(
+        'current-hour',
+        number.classList.contains(`clock-number-${currentHour}`),
+      );
+    });
+    updateCalendar(date);
+  }
 
-		updateClock();
-		setInterval(updateClock, 1000);
-	}
+  function loadBars(dayName) {
+    for (let index = 1; index <= 7; index += 1) {
+      const bar = document.querySelector(`#x${index}`);
+      const height = index <= dayName
+        ? Math.floor(Math.random() * 85) + 5
+        : 2;
+      bar.style.height = `${height}px`;
+    }
+  }
 
-	// Give column representing passed days and the current day this week a height
-	function loadBars() {
-		for (var i = 1; i <= dayName; i++) {
-			var newHeight = (Math.floor(Math.random() * 85) + 5);
-			var newTop = 110 - newHeight;
-			$("#x" + i).css({
-				'height': newHeight + 'px',
-			});
-		}
-	}
+  async function fetchWithTimeout(url, timeoutMs = 5000) {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
 
-	function init() {
-		$(".center-preview").lettering();
-		$(".day-name-preview").lettering();
-		$(".day-name-text").lettering();
-		$(".day-preview").lettering();
-		$(".month-preview").lettering();
-		$(".month-text").lettering();
-		buildClockNumbers();
-		$('.day-preview').fadeTo(10, 1);
-		$('.month-preview').fadeTo(10, 1);
-		$('.day-name-preview').fadeTo(10, 1);
-		$('.center-preview').fadeTo(10, 1);
+    try {
+      return await fetch(url, {
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  }
 
-		// Get date variables
-		date = new Date();
-		dayName = date.getDay(); // Day of week (1-7)
-		month = date.getMonth() + 1; // Current month (1-12)
-		if (dayName == 0) {
-			dayName = 7;
-		}
-		// Fade from the day preview to the fixed clock-number dial.
-		setTimeout(function () {
-			$('.day-preview').fadeTo(500, 0);
-			$('.day-text').fadeTo(500, 1);
-		}, 500);
+  async function syncServerTime() {
+    const requestStartedAt = Date.now();
 
-		// Fade in/out second dial and rotate. Also fade in and animate side elements.
-		setTimeout(function () {
-			$('.month-preview').fadeTo(500, 0);
-			$('.fa-cloud').fadeTo(500, 1);
-			$('.temperature').fadeTo(500, 1);
-			$('.bars').fadeTo(500, 1);
-			$('.month-text').fadeTo(500, 1, function () {
-				rotateRing(month, sectionsMonth, charactersMonth, '#r2', '.month-text', monthColor);
-				loadBars();
-			});
-		}, 1000);
+    try {
+      const response = await fetchWithTimeout(`${apiBase}/api/time`);
+      if (!response.ok) {
+        throw new Error('Time service request failed.');
+      }
 
-		// Fade in/out first dial and rotate
-		setTimeout(function () {
-			$('.day-name-preview').fadeTo(500, 0);
-			$('.day-name-text').fadeTo(500, 1, function () {
-				rotateRing(dayName, sectionsDayName, charactersDayName, '#r1', '.day-name-text', dayNameColor);
-			});
-		}, 1500);
+      const payload = await response.json();
+      const requestFinishedAt = Date.now();
+      if (!Number.isFinite(payload.utcTimestamp)) {
+        throw new Error('Time service response was invalid.');
+      }
 
-		// Fade in/out center dial
-		setTimeout(function () {
-			$('.center-preview').fadeTo(500, 0);
-			$('.head').fadeTo(500, 0);
-			$('.torso').fadeTo(500, 0);
-			$(".hand-container").fadeTo(500, 1, function () {
-				//console.log("Clock faded in");
-			});
-		}, 2000);
+      clockOffsetMs = payload.utcTimestamp
+        - ((requestStartedAt + requestFinishedAt) / 2);
+    } catch {
+      clockOffsetMs = 0;
+    }
 
-		// Begin clock rotation now it is visible
-		clockRotation();
-	}
+    updateClock();
+  }
 
-	init();
-});
+  function initialize() {
+    [
+      '.center-preview',
+      '.day-name-preview',
+      '.day-name-text',
+      '.day-preview',
+      '.month-preview',
+      '.month-text',
+    ].forEach((selector) => wrapCharacters(document.querySelector(selector)));
+    buildClockNumbers();
+    updateClock();
+
+    fadeTo(document.querySelector('.day-preview'), 1, 10);
+    fadeTo(document.querySelector('.month-preview'), 1, 10);
+    fadeTo(document.querySelector('.day-name-preview'), 1, 10);
+    fadeTo(document.querySelector('.center-preview'), 1, 10);
+
+    window.setTimeout(() => {
+      fadeTo(document.querySelector('.day-preview'), 0, 500);
+      fadeTo(elements.dayText, 1, 500);
+    }, 500);
+
+    window.setTimeout(() => {
+      fadeTo(document.querySelector('.month-preview'), 0, 500);
+      fadeTo(document.querySelector('.fa-cloud'), 1, 500);
+      fadeTo(document.querySelector('.temperature'), 1, 500);
+      fadeTo(document.querySelector('.bars'), 1, 500);
+      fadeTo(elements.monthText, 1, 500);
+    }, 1000);
+
+    window.setTimeout(() => {
+      fadeTo(document.querySelector('.day-name-preview'), 0, 500);
+      fadeTo(elements.dayNameText, 1, 500);
+    }, 1500);
+
+    window.setTimeout(() => {
+      fadeTo(document.querySelector('.center-preview'), 0, 500);
+      fadeTo(document.querySelector('.head'), 0, 500);
+      fadeTo(document.querySelector('.torso'), 0, 500);
+      document.querySelectorAll('.hand-container').forEach((hand) => {
+        fadeTo(hand, 1, 500);
+      });
+    }, 2000);
+
+    window.setInterval(updateClock, 1000);
+    window.setInterval(() => void syncServerTime(), 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        void syncServerTime();
+      }
+    });
+
+    void syncServerTime();
+  }
+
+  initialize();
+})();
