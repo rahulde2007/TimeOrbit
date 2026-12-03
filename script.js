@@ -21,7 +21,6 @@
   let locationNamePromise = null;
   let weatherUpdatePromise = null;
   let lastWeatherUpdateAt = 0;
-  let dynamicWeatherIcon = null;
   let hasCoordinates = false;
   let currentLocationName = null;
 
@@ -246,43 +245,6 @@
     return response.json();
   }
 
-  function getWeatherIconClass(weatherCode) {
-    if (weatherCode === 0 || weatherCode === 1) {
-      return 'fa-sun-o';
-    }
-    if ([2, 3, 45, 48].includes(weatherCode)) {
-      return 'fa-cloud';
-    }
-    if (
-      (weatherCode >= 51 && weatherCode <= 67)
-      || (weatherCode >= 80 && weatherCode <= 82)
-    ) {
-      return 'fa-tint';
-    }
-    if (
-      (weatherCode >= 71 && weatherCode <= 77)
-      || weatherCode === 85
-      || weatherCode === 86
-    ) {
-      return 'fa-asterisk';
-    }
-    if (weatherCode >= 95 && weatherCode <= 99) {
-      return 'fa-bolt';
-    }
-    return 'fa-cloud';
-  }
-
-  function updateWeatherIcon(weatherCode) {
-    const nextIcon = getWeatherIconClass(weatherCode);
-    if (dynamicWeatherIcon && dynamicWeatherIcon !== 'fa-cloud') {
-      elements.weatherIcon.classList.remove(dynamicWeatherIcon);
-    }
-    if (nextIcon !== 'fa-cloud') {
-      elements.weatherIcon.classList.add(nextIcon);
-    }
-    dynamicWeatherIcon = nextIcon;
-  }
-
   function getWeekdayInitial(dateValue) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
       throw new Error('Weather forecast contains an invalid date.');
@@ -369,7 +331,6 @@
 
         elements.temperature.textContent =
           `${Math.round(temperature)}\u00B0C`;
-        updateWeatherIcon(weatherCode);
         updateForecast(weather.daily);
         elements.weatherIcon.title =
           'Weather data: Open-Meteo (CC BY 4.0); location: BigDataCloud';
