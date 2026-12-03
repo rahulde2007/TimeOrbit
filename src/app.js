@@ -1,10 +1,7 @@
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
-import alarmsRoutes from './routes/alarms.routes.js';
 import healthRoutes from './routes/health.routes.js';
-import preferencesRoutes from './routes/preferences.routes.js';
-import remindersRoutes from './routes/reminders.routes.js';
 import timeRoutes from './routes/time.routes.js';
 import { errorHandler, notFound } from './middleware/error-handler.js';
 import { HttpError } from './middleware/http-error.js';
@@ -44,9 +41,6 @@ app.use(express.json({ limit: '32kb' }));
 
 app.use('/api/health', healthRoutes);
 app.use('/api/time', timeRoutes);
-app.use('/api/alarms', alarmsRoutes);
-app.use('/api/reminders', remindersRoutes);
-app.use('/api/preferences', preferencesRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
