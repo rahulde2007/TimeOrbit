@@ -11,12 +11,17 @@ const defaultOrigins = [
   'http://localhost:5500',
   'http://127.0.0.1:5500',
 ];
-const allowedOrigins = new Set(
-  (process.env.CORS_ORIGINS || defaultOrigins.join(','))
+const configuredOrigins = (process.env.CORS_ORIGINS || defaultOrigins.join(','))
     .split(',')
     .map((origin) => origin.trim())
-    .filter(Boolean),
-);
+    .filter(Boolean);
+const vercelOrigins = [
+  process.env.VERCEL_URL,
+  process.env.VERCEL_PROJECT_PRODUCTION_URL,
+]
+  .filter(Boolean)
+  .map((host) => host.startsWith('http') ? new URL(host).origin : `https://${host}`);
+const allowedOrigins = new Set([...configuredOrigins, ...vercelOrigins]);
 
 const app = express();
 

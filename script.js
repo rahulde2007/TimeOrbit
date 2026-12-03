@@ -1,6 +1,8 @@
 (() => {
-  const apiMeta = document.querySelector('meta[name="timeorbit-api-base"]');
-  const apiBase = (apiMeta?.content || window.location.origin).replace(/\/+$/, '');
+  const isLocalDevelopment = ['localhost', '127.0.0.1'].includes(
+    window.location.hostname,
+  );
+  const apiBase = isLocalDevelopment ? 'http://127.0.0.1:3000' : '';
   const elements = {
     dayNameText: document.querySelector('.day-name-text'),
     monthText: document.querySelector('.month-text'),
