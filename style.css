@@ -1955,6 +1955,23 @@ h2 {
   font-size: 80px;
 }
 
+#weather .fa-cloud::after {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  width: 160px;
+  overflow: hidden;
+  color: #555;
+  content: attr(data-location);
+  font-family: "Roboto Mono", monospace;
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+  text-overflow: ellipsis;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
 .temperature {
   opacity: 0;
   filter: alpha(opacity=0);

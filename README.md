@@ -12,6 +12,8 @@ The backend uses `PORT`, `HOST`, and `CORS_ORIGINS`. Defaults are port `3000`, h
 
 Serve the frontend over HTTP (for example, with VS Code Live Server on port 5500). Add its exact origin to `CORS_ORIGINS` if it differs from the defaults. The `<meta name="timeorbit-api-base">` setting in `index.html` identifies the API origin used to synchronize the clock.
 
+The weather widget requests the browser's current location once per page load (geolocation requires HTTPS or localhost). Coordinates stay in page memory, are sent to the weather API for the forecast, and are sent directly from the browser to BigDataCloud's client-side reverse-geocoding endpoint. The backend keeps successful weather responses in a five-minute in-memory cache keyed by rounded coordinates; no location is persisted. Weather data is provided by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://open-meteo.com/en/licence). BigDataCloud's client-side endpoint is used according to its [fair-use policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api).
+
 ## Install and start
 
 In PowerShell:
@@ -28,10 +30,12 @@ Use `npm start` for a non-watch start.
 
 - `GET /api/health` returns the API health status.
 - `GET /api/time` returns the current UTC ISO timestamp and Unix timestamp in milliseconds.
+- `GET /api/weather?latitude=<lat>&longitude=<lon>` returns current Celsius conditions and seven local-date daily forecasts. Latitude and longitude are range-validated; successful provider responses are cached in memory for five minutes.
 
 Test the endpoints while the backend is running:
 
 ```powershell
 Invoke-RestMethod -Uri 'http://127.0.0.1:3000/api/health' -Method Get
 Invoke-RestMethod -Uri 'http://127.0.0.1:3000/api/time' -Method Get
+Invoke-RestMethod -Uri 'http://127.0.0.1:3000/api/weather?latitude=40.7128&longitude=-74.0060' -Method Get
 ```

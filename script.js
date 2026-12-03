@@ -5,12 +5,23 @@
     dayNameText: document.querySelector('.day-name-text'),
     monthText: document.querySelector('.month-text'),
     dayText: document.querySelector('.day-text'),
+    weatherIcon: document.querySelector('#weather .fa-cloud'),
+    temperature: document.querySelector('.temperature'),
+    forecastBars: Array.from(document.querySelectorAll('.x')),
+    forecastLabels: Array.from(document.querySelectorAll('.day-letter')),
   };
   const range = 270;
   const monthColor = '#007AFF';
   const dayNameColor = '#4CD964';
   let clockOffsetMs = 0;
   let calendarDateKey = '';
+  let coordinatesPromise = null;
+  let locationNamePromise = null;
+  let weatherUpdatePromise = null;
+  let lastWeatherUpdateAt = 0;
+  let dynamicWeatherIcon = null;
+  let hasCoordinates = false;
+  let currentLocationName = null;
 
   function wrapCharacters(element) {
     const text = element.textContent;
@@ -115,7 +126,6 @@
       '.month-text',
       monthColor,
     );
-    loadBars(mondayFirstDay);
   }
 
   function updateClock() {
@@ -146,16 +156,6 @@
     updateCalendar(date);
   }
 
-  function loadBars(dayName) {
-    for (let index = 1; index <= 7; index += 1) {
-      const bar = document.querySelector(`#x${index}`);
-      const height = index <= dayName
-        ? Math.floor(Math.random() * 85) + 5
-        : 2;
-      bar.style.height = `${height}px`;
-    }
-  }
-
   async function fetchWithTimeout(url, timeoutMs = 5000) {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
@@ -168,6 +168,239 @@
     } finally {
       window.clearTimeout(timeout);
     }
+  }
+
+  function getCoordinates() {
+    if (!coordinatesPromise) {
+      coordinatesPromise = new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error('Geolocation is not available.'));
+          return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+          (position) => resolve({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+          }),
+          (error) => reject(error),
+          {
+            enableHighAccuracy: false,
+            maximumAge: 300000,
+            timeout: 10000,
+          },
+        );
+      }).then((coordinates) => {
+        hasCoordinates = true;
+        return coordinates;
+      });
+    }
+
+    return coordinatesPromise;
+  }
+
+  function getLocationName(coordinates) {
+    if (!locationNamePromise) {
+      const query = new URLSearchParams({
+        latitude: String(coordinates.latitude),
+        longitude: String(coordinates.longitude),
+        localityLanguage: 'en',
+      });
+      locationNamePromise = (async () => {
+        const response = await fetchWithTimeout(
+          `https://api.bigdatacloud.net/data/reverse-geocode-client?${query}`,
+          8000,
+        );
+        if (!response.ok) {
+          throw new Error('Location lookup failed.');
+        }
+
+        const result = await response.json();
+        const locality = [
+          result.locality,
+          result.city,
+          result.principalSubdivision,
+        ].find((name) => typeof name === 'string' && name.trim());
+        return locality ? locality.trim() : null;
+      })();
+    }
+
+    return locationNamePromise;
+  }
+
+  async function getWeatherData(coordinates) {
+    const query = new URLSearchParams({
+      latitude: String(coordinates.latitude),
+      longitude: String(coordinates.longitude),
+    });
+    const response = await fetchWithTimeout(
+      `${apiBase}/api/weather?${query}`,
+      10000,
+    );
+    if (!response.ok) {
+      throw new Error('Weather service request failed.');
+    }
+
+    return response.json();
+  }
+
+  function getWeatherIconClass(weatherCode) {
+    if (weatherCode === 0 || weatherCode === 1) {
+      return 'fa-sun-o';
+    }
+    if ([2, 3, 45, 48].includes(weatherCode)) {
+      return 'fa-cloud';
+    }
+    if (
+      (weatherCode >= 51 && weatherCode <= 67)
+      || (weatherCode >= 80 && weatherCode <= 82)
+    ) {
+      return 'fa-tint';
+    }
+    if (
+      (weatherCode >= 71 && weatherCode <= 77)
+      || weatherCode === 85
+      || weatherCode === 86
+    ) {
+      return 'fa-asterisk';
+    }
+    if (weatherCode >= 95 && weatherCode <= 99) {
+      return 'fa-bolt';
+    }
+    return 'fa-cloud';
+  }
+
+  function updateWeatherIcon(weatherCode) {
+    const nextIcon = getWeatherIconClass(weatherCode);
+    if (dynamicWeatherIcon && dynamicWeatherIcon !== 'fa-cloud') {
+      elements.weatherIcon.classList.remove(dynamicWeatherIcon);
+    }
+    if (nextIcon !== 'fa-cloud') {
+      elements.weatherIcon.classList.add(nextIcon);
+    }
+    dynamicWeatherIcon = nextIcon;
+  }
+
+  function getWeekdayInitial(dateValue) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
+      throw new Error('Weather forecast contains an invalid date.');
+    }
+
+    const date = new Date(`${dateValue}T12:00:00Z`);
+    if (
+      !Number.isFinite(date.getTime())
+      || date.toISOString().slice(0, 10) !== dateValue
+    ) {
+      throw new Error('Weather forecast contains an invalid date.');
+    }
+
+    return ['S', 'M', 'T', 'W', 'T', 'F', 'S'][date.getUTCDay()];
+  }
+
+  function updateForecast(daily) {
+    if (!Array.isArray(daily) || daily.length !== 7) {
+      throw new Error('Weather forecast must contain seven days.');
+    }
+    if (
+      elements.forecastBars.length !== 7
+      || elements.forecastLabels.length !== 7
+    ) {
+      throw new Error('The weekly weather graph is incomplete.');
+    }
+
+    const maximums = daily.map((day) => day.temperatureMaxC);
+    if (maximums.some((temperature) => !Number.isFinite(temperature))) {
+      throw new Error('Weather forecast contains invalid temperatures.');
+    }
+    const weekdayInitials = daily.map((day) => getWeekdayInitial(day.date));
+
+    const lowestMaximum = Math.min(...maximums);
+    const highestMaximum = Math.max(...maximums);
+    const temperatureRange = highestMaximum - lowestMaximum;
+    const minHeight = 5;
+    const maxHeight = 85;
+
+    daily.forEach((day, index) => {
+      const proportion = temperatureRange === 0
+        ? 0.5
+        : (day.temperatureMaxC - lowestMaximum) / temperatureRange;
+      const height = minHeight + proportion * (maxHeight - minHeight);
+
+      elements.forecastBars[index].style.height =
+        `${Math.max(minHeight, Math.min(maxHeight, height))}px`;
+      elements.forecastLabels[index].textContent = weekdayInitials[index];
+    });
+  }
+
+  function refreshWeather() {
+    if (weatherUpdatePromise) {
+      return weatherUpdatePromise;
+    }
+
+    weatherUpdatePromise = (async () => {
+      try {
+        if (!hasCoordinates) {
+          elements.weatherIcon.dataset.location = 'Locating...';
+        }
+        const coordinates = await getCoordinates();
+        const [locationResult, weatherResult] = await Promise.allSettled([
+          getLocationName(coordinates),
+          getWeatherData(coordinates),
+        ]);
+
+        if (locationResult.status === 'fulfilled' && locationResult.value) {
+          currentLocationName = locationResult.value;
+        }
+        elements.weatherIcon.dataset.location =
+          currentLocationName || 'Location unavailable';
+
+        if (weatherResult.status !== 'fulfilled') {
+          throw weatherResult.reason;
+        }
+
+        const weather = weatherResult.value;
+        const temperature = weather.current?.temperatureC;
+        const weatherCode = weather.current?.weatherCode;
+        if (!Number.isFinite(temperature) || !Number.isInteger(weatherCode)) {
+          throw new Error('Weather service returned invalid current conditions.');
+        }
+
+        elements.temperature.textContent =
+          `${Math.round(temperature)}\u00B0C`;
+        updateWeatherIcon(weatherCode);
+        updateForecast(weather.daily);
+        elements.weatherIcon.title =
+          'Weather data: Open-Meteo (CC BY 4.0); location: BigDataCloud';
+        elements.weatherIcon.setAttribute(
+          'aria-label',
+          `Current weather: ${weatherCode}`,
+        );
+        elements.temperature.title =
+          'Weather data by Open-Meteo. License: https://open-meteo.com/en/licence';
+      } catch (error) {
+        elements.temperature.textContent = '--\u00B0C';
+        elements.weatherIcon.title = 'Current weather is unavailable.';
+        elements.weatherIcon.setAttribute(
+          'aria-label',
+          'Current weather unavailable',
+        );
+        elements.weatherIcon.dataset.location = hasCoordinates
+          ? currentLocationName || 'Location unavailable'
+          : 'Location unavailable';
+        if (error.code === 1) {
+          elements.weatherIcon.title =
+            'Location permission was denied; weather is unavailable.';
+        } else if (error.code === 3) {
+          elements.weatherIcon.title =
+            'Location request timed out; weather is unavailable.';
+        }
+      } finally {
+        lastWeatherUpdateAt = Date.now();
+        weatherUpdatePromise = null;
+      }
+    })();
+
+    return weatherUpdatePromise;
   }
 
   async function syncServerTime() {
@@ -240,13 +473,18 @@
 
     window.setInterval(updateClock, 1000);
     window.setInterval(() => void syncServerTime(), 5 * 60 * 1000);
+    window.setInterval(() => void refreshWeather(), 15 * 60 * 1000);
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
         void syncServerTime();
+        if (Date.now() - lastWeatherUpdateAt >= 15 * 60 * 1000) {
+          void refreshWeather();
+        }
       }
     });
 
     void syncServerTime();
+    void refreshWeather();
   }
 
   initialize();

@@ -3,6 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import healthRoutes from './routes/health.routes.js';
 import timeRoutes from './routes/time.routes.js';
+import weatherRoutes from './routes/weather.routes.js';
 import { errorHandler, notFound } from './middleware/error-handler.js';
 import { HttpError } from './middleware/http-error.js';
 
@@ -41,6 +42,7 @@ app.use(express.json({ limit: '32kb' }));
 
 app.use('/api/health', healthRoutes);
 app.use('/api/time', timeRoutes);
+app.use('/api/weather', weatherRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
