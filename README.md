@@ -1,6 +1,6 @@
-# TimeOrbit backend
+# TimeOrbit
 
-This is a separate Express API. The frontend remains in the project root.
+The Vanilla HTML, CSS, and JavaScript frontend remains in the project root. The Express API lives in `src/`.
 
 ## Requirements
 
@@ -9,7 +9,7 @@ This is a separate Express API. The frontend remains in the project root.
 
 ## Configure environment
 
-From `D:\PROJECT\TimeOrbit\backend`, copy `.env.example` to `.env`. Configure:
+From `D:\PROJECT\TimeOrbit`, copy `.env.example` to `.env`. Configure:
 
 - `SUPABASE_URL`: the project URL from Supabase project settings
 - `SUPABASE_PUBLISHABLE_KEY`: the project's publishable key (or legacy anon/public key)
@@ -25,7 +25,7 @@ Serve the static frontend over HTTP (for example, VS Code Live Server on port 55
 In PowerShell:
 
 ```powershell
-Set-Location 'D:\PROJECT\TimeOrbit\backend'
+Set-Location 'D:\PROJECT\TimeOrbit'
 Copy-Item .env.example .env
 notepad .env
 npm install
