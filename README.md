@@ -30,10 +30,18 @@ The backend dependencies in `package.json` are `express`, `cors`, `helmet`, and 
 TimeOrbit/
 ├── api/
 │   └── [...path].js             # Vercel serverless API handler
+├── assets/
+│   ├── TimeOrbit Logo.jpeg      # Original logo image
+│   ├── favicon-32.png           # Optimized browser icon images
+│   ├── apple-touch-icon.png
+│   ├── icon-192.png
+│   └── icon-512.png
 ├── frontend/
 │   ├── index.html               # Dashboard markup
 │   ├── script.js                # Clock, calendar indicators, and weather UI
-│   └── style.css                # Responsive dashboard styles
+│   ├── site.webmanifest         # Browser app name and icon metadata
+│   ├── style.css                # Responsive dashboard styles
+│   └── assets/                  # Deployed logo and browser icon images
 ├── src/
 │   ├── app.js                   # Express application and API middleware
 │   ├── server.js                # Local HTTP server
@@ -114,7 +122,7 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:3000/api/weather?latitude=40.7128&longi
 
 ## Deployment
 
-TimeOrbit is deployed on Vercel at [time-orbit.vercel.app](https://time-orbit.vercel.app/). The root `vercel.json` sets `frontend/` as the static output directory, so its `index.html`, stylesheet, and script are served from the site root. The root `api/[...path].js` handler forwards `/api/*` requests to the existing Express application in `src/app.js`. In production, the frontend calls the API using same-origin `/api/...` paths.
+TimeOrbit is deployed on Vercel at [time-orbit.vercel.app](https://time-orbit.vercel.app/). The root `vercel.json` sets `frontend/` as the static output directory, so its `index.html`, stylesheet, script, manifest, and branding images are served from the site root. The original logo is kept in `assets/`; optimized browser icons are generated there and published, with an unchanged logo copy, from `frontend/assets/`. The root `api/[...path].js` handler forwards `/api/*` requests to the existing Express application in `src/app.js`. In production, the frontend calls the API using same-origin `/api/...` paths.
 
 ## Design and Credits
 
